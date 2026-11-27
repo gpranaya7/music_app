@@ -39,45 +39,62 @@ export default function Songs() {
   };
 
   return (
-    <div style={{ maxWidth: 700, margin: "40px auto", padding: "0 16px" }}>
-      <p><Link to="/dashboard">← Dashboard</Link></p>
-      <h2>Search songs</h2>
+    <div className="dashboard-page">
+      <header className="app-header">
+        <div className="brand">
+          <span className="brand-mark"><i></i><i></i><i></i></span>
+          <span>Soundlog</span>
+        </div>
+        <div className="header-actions">
+          <Link to="/dashboard" className="btn btn-ghost">← Dashboard</Link>
+        </div>
+      </header>
 
-      <form onSubmit={handleSearch} style={{ display: "flex", gap: 8 }}>
-        <input
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Song or artist name"
-          style={{ flex: 1, padding: 8 }}
-        />
-        <button type="submit" disabled={loading}>
-          {loading ? "Searching..." : "Search"}
-        </button>
-      </form>
+      <main className="songs-shell">
+        <section className="search-hero">
+          <span className="auth-kicker">The library</span>
+          <h2>Find your next <em>favorite.</em></h2>
+          <p className="auth-lede">Search by song or artist and add what you find to your listening diary.</p>
+          <form onSubmit={handleSearch} className="search-form">
+            <svg className="search-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="11" cy="11" r="7"></circle>
+              <path d="M16.5 16.5 21 21"></path>
+            </svg>
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Song or artist name"
+              className="search-input"
+            />
+            <button type="submit" disabled={loading} className="btn btn-primary search-submit">
+              {loading ? "Searching..." : "Search"}
+            </button>
+          </form>
+        </section>
 
-      {error && <p style={{ color: "red" }}>{error}</p>}
-      {searched && !loading && songs.length === 0 && !error && <p>No songs found.</p>}
+        {error && <p className="form-error" role="alert">{error}</p>}
+        {searched && !loading && songs.length === 0 && !error && (
+          <p className="empty-state">No songs found.</p>
+        )}
 
-      <div style={{ marginTop: 20 }}>
-        {songs.map((song) => (
-          <div
-            key={song.id}
-            style={{ display: "flex", gap: 14, padding: "12px 0", borderBottom: "1px solid #ddd" }}
-          >
-            <img src={song.artwork} alt="" width={70} height={70} style={{ borderRadius: 6 }} />
-            <div style={{ flex: 1 }}>
-              <strong>{song.name}</strong>
-              <div>{song.artist}</div>
-              <div style={{ fontSize: 13, color: "#666" }}>
-                {song.album} {song.duration_ms && `· ${formatTime(song.duration_ms)}`}
+        <div className="result-list">
+          {songs.map((song) => (
+            <div key={song.id} className="result-row">
+              <img src={song.artwork} alt="" width={70} height={70} className="result-art" />
+              <div className="result-info">
+                <strong className="result-title">{song.name}</strong>
+                <div>{song.artist}</div>
+                <div className="result-meta">
+                  {song.album} {song.duration_ms && `· ${formatTime(song.duration_ms)}`}
+                </div>
+                {song.preview_url && (
+                  <audio controls preload="none" src={song.preview_url} className="result-audio" />
+                )}
               </div>
-              {song.preview_url && (
-                <audio controls preload="none" src={song.preview_url} style={{ marginTop: 6, height: 32 }} />
-              )}
             </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      </main>
     </div>
   );
 }

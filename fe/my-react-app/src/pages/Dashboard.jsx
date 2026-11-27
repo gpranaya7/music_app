@@ -36,6 +36,13 @@ export default function Dashboard() {
           <span>Members</span>
         </nav>
         <div className="header-actions">
+          <Link to="/songs" className="btn btn-search">
+            <svg className="search-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="11" cy="11" r="7"></circle>
+              <path d="M16.5 16.5 21 21"></path>
+            </svg>
+            Search songs
+          </Link>
           <button type="button" className="btn btn-ghost" onClick={signout}>Sign out</button>
         </div>
       </header>
@@ -46,7 +53,6 @@ export default function Dashboard() {
           <div>
             <h2>Welcome, {user.full_name}!</h2>
             <p className="profile-email">{user.email}</p>
-            <p><Link to="/songs">Search songs</Link></p>
             <p className="profile-tagline">Listening journal · Member since today</p>
           </div>
           <div className="stats">
