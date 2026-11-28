@@ -15,7 +15,7 @@ DATABASE_URL = URL.create(
     port=int(os.getenv("DB_PORT", 5432)),
     database=os.getenv("DB_NAME"),
 )
-
+DATABASE_URL = os.getenv("DATABASE_URL", str(DATABASE_URL))
 engine = create_engine(DATABASE_URL)
 SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)
 Base = declarative_base()
