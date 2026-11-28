@@ -9,6 +9,7 @@ import jwt
 from fastapi import FastAPI, Depends, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
+from sqlalchemy import inspect, text
 from sqlalchemy.orm import Session
 
 from . import models, schemas, security, music_search
@@ -16,11 +17,21 @@ from .database import engine, get_db
 
 models.Base.metadata.create_all(bind=engine)   # creates tables on startup
 
+
+def _add_column_if_missing(table_name: str, column_name: str, ddl: str) -> None:
+    columns = {column["name"] for column in inspect(engine).get_columns(table_name)}
+    if column_name not in columns:
+        with engine.begin() as connection:
+            connection.execute(text(ddl))
+
+
+_add_column_if_missing("posts", "rating", "ALTER TABLE posts ADD COLUMN rating INTEGER")
+
 app = FastAPI(title="My API")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],   # React dev server
+    allow_origins=["http://localhost:5173","http://localhost:3000"],   # React dev server
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -705,11 +716,16 @@ def create_post(
 
     song = _upsert_song(db, data.song)
     _save_rating(db, user.id, song.id, data.rating)
-    post = models.Post(user_id=user.id, song_id=song.id, text=data.text.strip())
+    post = models.Post(
+        user_id=user.id,
+        song_id=song.id,
+        text=data.text.strip(),
+        rating=data.rating,
+    )
     db.add(post)
     db.commit()
     db.refresh(post)
-    return _post_out(post, user, song, rating=data.rating)
+    return _post_out(post, user, song, rating=post.rating)
 
 
 @app.get("/posts", response_model=list[schemas.PostOut])
@@ -743,20 +759,6 @@ def list_posts(
         .all()
     )
     post_ids = [post.id for post, _, _ in rows]
-    ratings_by_key = {}
-    if rows:
-        rating_rows = (
-            db.query(models.SongRating)
-            .filter(
-                models.SongRating.song_id.in_([song.id for _, _, song in rows]),
-                models.SongRating.user_id.in_([author.id for _, author, _ in rows]),
-            )
-            .all()
-        )
-        ratings_by_key = {
-            (rating.user_id, rating.song_id): rating.score
-            for rating in rating_rows
-        }
     like_rows = (
         db.query(models.PostLike)
         .filter(models.PostLike.post_id.in_(post_ids))
@@ -787,7 +789,7 @@ def list_posts(
             len(comments_by_post[post.id]),
             post.id in liked_ids,
             comments_by_post[post.id],
-            ratings_by_key.get((author.id, song.id)),
+            post.rating,
         )
         for post, author, song in rows
     ]
@@ -820,10 +822,6 @@ def toggle_post_like(
     song = db.query(models.Song).filter(models.Song.id == post.song_id).first()
     like_count = db.query(models.PostLike).filter(models.PostLike.post_id == post_id).count()
     comments = _comments_for(db, post_id)
-    rating = db.query(models.SongRating).filter(
-        models.SongRating.user_id == post.user_id,
-        models.SongRating.song_id == post.song_id,
-    ).first()
     return _post_out(
         post,
         author,
@@ -832,7 +830,7 @@ def toggle_post_like(
         len(comments),
         liked,
         comments,
-        rating.score if rating else None,
+        post.rating,
     )
 
 

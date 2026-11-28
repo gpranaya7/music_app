@@ -1,0 +1,37 @@
+
+services:
+  backend:
+    build: ./backend
+    container_name: soundlog_backend
+    ports:
+      - "8000:8000"
+    env_file:
+      - ./backend/.env
+    depends_on:
+      - db
+
+  frontend:
+    build:
+      context: ./fe/my-react-app
+      args:
+        VITE_API_URL: http://localhost:8000
+    container_name: soundlog_frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+
+  db:
+    image: postgres:16
+    container_name: soundlog_db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: wildflower1@A
+      POSTGRES_DB: music_app_2
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+volumes:
+  postgres_data:
