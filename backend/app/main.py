@@ -31,7 +31,7 @@ app = FastAPI(title="My API")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173","http://localhost:3000"],   # React dev server
+    allow_origins=["http://localhost:5173","http://localhost:3000", "https://music-app-eta-vert.vercel.app"],   # React dev server
     allow_methods=["*"],
     allow_headers=["*"],
 )
